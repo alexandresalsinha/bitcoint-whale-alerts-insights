@@ -364,7 +364,8 @@ function feedItem(m, fresh) {
 function addFeedMessages(messages, fresh) {
   const feed = $('feed');
   if (feed.querySelector('.sub')) feed.innerHTML = '';
-  for (const m of [...messages].sort((a, b) => b.id - a.id)) {
+  // Prepend in ASCENDING id order so the newest message ends up at the top.
+  for (const m of [...messages].sort((a, b) => a.id - b.id)) {
     if (feedSeen.has(m.id)) continue;
     feedSeen.add(m.id);
     feed.prepend(feedItem(m, fresh));
