@@ -42,6 +42,9 @@ export const config = {
   port: num('PORT', 3000),
   refreshSec: num('DASHBOARD_REFRESH_SEC', 120),
 
+  // Display currency: EUR (converted from USD sources at the live rate) or USD
+  currency: (process.env.CURRENCY || 'EUR').toUpperCase(),
+
   // Optional keyed sources (left empty = source skipped)
   whaleAlertKey: process.env.WHALE_ALERT_API_KEY || '',
 };

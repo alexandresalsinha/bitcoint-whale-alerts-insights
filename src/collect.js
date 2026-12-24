@@ -4,6 +4,7 @@ import { getTicker, getDepthWalls, getLargeTrades } from './sources/binanceSpot.
 import { getDerivatives } from './sources/binanceFutures.js';
 import { getEtfFlows } from './sources/farside.js';
 import { getWhaleAlertFeed } from './sources/whaleAlert.js';
+import { getUsdToEur } from './sources/fx.js';
 import { analyze } from './insights/analyzer.js';
 
 // Pull every source in parallel; a failing source degrades the report, never kills it.
@@ -16,6 +17,7 @@ export async function collectSnapshot() {
     derivatives: getDerivatives(),
     etf: getEtfFlows(),
     whaleAlert: getWhaleAlertFeed(),
+    fx: getUsdToEur(),
   };
   const keys = Object.keys(tasks);
   const settled = await Promise.allSettled(Object.values(tasks));
@@ -38,7 +40,9 @@ export async function collectSnapshot() {
       whaleMinBtc: config.whaleMinBtc,
       lookbackHours: config.lookbackHours,
       dormantYears: config.dormantYears,
+      currency: config.currency,
     },
+    fx: data.fx,
     price: data.ticker,
     whales: data.whales,
     orderBook: data.orderBook,

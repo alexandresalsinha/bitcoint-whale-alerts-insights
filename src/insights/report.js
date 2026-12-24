@@ -1,4 +1,5 @@
 // ANSI console report — no dependencies.
+import { makeMoney } from './money.js';
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code, s) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const bold = (s) => c(1, s);
@@ -9,7 +10,11 @@ const yellow = (s) => c(33, s);
 const cyan = (s) => c(36, s);
 
 const fmt = (n, d = 0) => (n === null || n === undefined || Number.isNaN(n) ? '?' : Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }));
-const usd = (n) => '$' + fmt(n);
+// Display-currency formatter for USD-denominated source values.
+const moneyFor = (s) => {
+  const { sym, conv } = makeMoney(s.fx);
+  return { sym, conv, money: (n, d = 0) => (n === null || n === undefined ? '?' : sym + fmt(conv(n), d)) };
+};
 const glyph = { bullish: green('▲ bullish'), bearish: red('▼ bearish'), neutral: dim('• neutral'), unavailable: dim('– n/a') };
 
 const line = (ch = '─', n = 78) => dim(ch.repeat(n));
@@ -17,12 +22,13 @@ const line = (ch = '─', n = 78) => dim(ch.repeat(n));
 export function renderReport(s) {
   const out = [];
   const ins = s.insights;
+  const { sym, conv, money } = moneyFor(s);
   out.push('');
   out.push(bold(cyan('  BITCOIN WHALE INSIGHTS')) + dim(`   ${new Date(s.generatedAt).toLocaleString()}`));
   if (s.price) {
     const ch = s.price.change24hPct;
     const chS = (ch >= 0 ? green : red)(`${ch >= 0 ? '+' : ''}${fmt(ch, 2)}% 24h`);
-    out.push(`  BTC ${bold(usd(s.price.price))}  ${chS}   ${dim(`vol ${fmt(s.price.volume24hBtc)} BTC`)}`);
+    out.push(`  BTC ${bold(money(s.price.price))}  ${chS}   ${dim(`vol ${fmt(s.price.volume24hBtc)} BTC`)}`);
   }
   out.push(line());
 
@@ -62,8 +68,8 @@ export function renderReport(s) {
   // Order book
   if (s.orderBook) {
     const ob = s.orderBook;
-    out.push(bold('  ORDER BOOK (Binance BTC/USDT)') + dim(`  mid ${usd(ob.midPrice)}`));
-    const wallRow = (w) => `     ${usd(w.price)}  ${fmt(w.btc, 1)} BTC (~$${fmt(w.usd / 1e6, 1)}M)  ${dim(`${w.distPct >= 0 ? '+' : ''}${fmt(w.distPct, 2)}% from mid`)}`;
+    out.push(bold('  ORDER BOOK (Binance BTC/USDT)') + dim(`  mid ${money(ob.midPrice)}`));
+    const wallRow = (w) => `     ${money(w.price)}  ${fmt(w.btc, 1)} BTC (~${sym}${fmt(conv(w.usd) / 1e6, 1)}M)  ${dim(`${w.distPct >= 0 ? '+' : ''}${fmt(w.distPct, 2)}% from mid`)}`;
     out.push(green('   Buy walls (support):') + (ob.buyWalls.length ? '' : dim(' none detected')));
     ob.buyWalls.forEach((w) => out.push(wallRow(w)));
     out.push(red('   Sell walls (resistance):') + (ob.sellWalls.length ? '' : dim(' none detected')));
@@ -84,11 +90,11 @@ export function renderReport(s) {
 
   // ETF flows
   if (s.etf) {
-    out.push(bold('  SPOT ETF FLOWS (Farside)'));
+    out.push(bold(`  SPOT ETF FLOWS (Farside, ${sym}M)`));
     out.push(
       '   ' +
         s.etf.last7
-          .map((r) => `${dim(r.date.slice(0, 6))} ${(r.totalM >= 0 ? green : red)((r.totalM >= 0 ? '+' : '') + fmt(r.totalM, 0) + 'M')}`)
+          .map((r) => `${dim(r.date.slice(0, 6))} ${(r.totalM >= 0 ? green : red)((r.totalM >= 0 ? '+' : '') + fmt(conv(r.totalM), 0) + 'M')}`)
           .join('  ')
     );
     out.push(line());
@@ -107,8 +113,9 @@ export function renderReport(s) {
 export function renderCompact(s) {
   const o = s.insights.overall;
   const nf = s.whales?.netflow;
+  const { money } = moneyFor(s);
   return (
-    `[${new Date(s.generatedAt).toLocaleTimeString()}] BTC ${usd(s.price?.price)} | bias ${o.label} (${o.score >= 0 ? '+' : ''}${o.score}) | ` +
+    `[${new Date(s.generatedAt).toLocaleTimeString()}] BTC ${money(s.price?.price)} | bias ${o.label} (${o.score >= 0 ? '+' : ''}${o.score}) | ` +
     (nf ? `netflow ${fmt(nf.netBtc)} BTC | ` : '') +
     `${o.availableSignals}/${o.totalSignals} signals`
   );

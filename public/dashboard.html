@@ -117,7 +117,7 @@
   <section class="card">
     <h2>Order-book walls <span class="sub" id="obMeta"></span></h2>
     <div style="overflow-x:auto"><table id="wallTable">
-      <thead><tr><th>Side</th><th>Price</th><th>Size (BTC)</th><th>≈ USD</th><th>Dist. from mid</th></tr></thead>
+      <thead><tr><th>Side</th><th>Price</th><th>Size (BTC)</th><th id="wallCur">≈ €</th><th>Dist. from mid</th></tr></thead>
       <tbody></tbody>
     </table></div>
     <p class="sub" style="margin-top:8px">Walls can be spoofed — weakest evidence tier.</p>
@@ -129,7 +129,7 @@
   </section>
 
   <section class="card" style="grid-column: 1 / -1;">
-    <h2>Spot ETF net flows — last 7 sessions <span class="sub">(US$ millions, Farside)</span></h2>
+    <h2>Spot ETF net flows — last 7 sessions <span class="sub" id="etfUnits">(Farside)</span></h2>
     <div id="etfRows"></div>
   </section>
 </div>
@@ -154,13 +154,19 @@ function divergingBar(value, max, cls) {
 
 function render(s) {
   const o = s.insights.overall;
+  // Display currency: sources are USD; convert at the live rate when EUR is configured.
+  const fxr = s.config.currency === 'EUR' && s.fx && s.fx.usdToEur ? s.fx.usdToEur : null;
+  const SYM = fxr ? '€' : '$';
+  const cv = (n) => (fxr ? n * fxr : n);
+  $('wallCur').textContent = '≈ ' + SYM;
+  $('etfUnits').textContent = fxr ? '(€ millions, converted from US$ · Farside)' : '(US$ millions · Farside)';
   $('updated').textContent = 'updated ' + new Date(s.generatedAt).toLocaleString();
   $('bias').textContent = `${o.label} (${o.score >= 0 ? '+' : ''}${o.score})`;
   $('bias').style.color = o.score >= 15 ? 'var(--bull)' : o.score <= -15 ? 'var(--bear)' : 'var(--ink)';
   $('biasSub').textContent = `${o.availableSignals}/${o.totalSignals} signals live · ${o.confidencePct}% data coverage`;
 
   if (s.price) {
-    $('price').textContent = '$' + fmt(s.price.price);
+    $('price').textContent = SYM + fmt(cv(s.price.price));
     const ch = s.price.change24hPct;
     $('priceSub').innerHTML = `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${fmt(ch, 2)}% 24h</span> · vol ${fmt(s.price.volume24hBtc)} BTC`;
   }
@@ -175,9 +181,9 @@ function render(s) {
 
   if (s.etf) {
     const m = s.etf.latest.totalM;
-    $('etfHero').textContent = `${m >= 0 ? '+' : '−'}$${fmt(Math.abs(m))}M`;
+    $('etfHero').textContent = `${m >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(m)))}M`;
     $('etfHero').style.color = m > 0 ? 'var(--bull)' : m < 0 ? 'var(--bear)' : 'var(--ink)';
-    $('etfSub').textContent = `${s.etf.latest.date} · 7-session total ${s.etf.sum7M >= 0 ? '+' : '−'}$${fmt(Math.abs(s.etf.sum7M))}M`;
+    $('etfSub').textContent = `${s.etf.latest.date} · 7-session total ${s.etf.sum7M >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(s.etf.sum7M)))}M`;
   }
 
   // Signals
@@ -207,11 +213,11 @@ function render(s) {
   // Walls
   if (s.orderBook) {
     const ob = s.orderBook;
-    $('obMeta').textContent = `mid $${fmt(ob.midPrice)} · ±2% depth ${fmt(ob.bidDepth2PctBtc)} / ${fmt(ob.askDepth2PctBtc)} BTC`;
+    $('obMeta').textContent = `mid ${SYM}${fmt(cv(ob.midPrice))} · ±2% depth ${fmt(ob.bidDepth2PctBtc)} / ${fmt(ob.askDepth2PctBtc)} BTC`;
     const row = (w, side) => `
       <tr>
         <td style="color:${side === 'Buy' ? 'var(--good-text)' : 'var(--bad-text)'}">${side}</td>
-        <td>$${fmt(w.price)}</td><td>${fmt(w.btc, 1)}</td><td>$${fmt(w.usd / 1e6, 1)}M</td>
+        <td>${SYM}${fmt(cv(w.price))}</td><td>${fmt(w.btc, 1)}</td><td>${SYM}${fmt(cv(w.usd) / 1e6, 1)}M</td>
         <td>${w.distPct >= 0 ? '+' : ''}${fmt(w.distPct, 2)}%</td>
       </tr>`;
     const rows = [...ob.buyWalls.map((w) => row(w, 'Buy')), ...ob.sellWalls.map((w) => row(w, 'Sell'))];
@@ -239,7 +245,7 @@ function render(s) {
       <div class="etf-row">
         <span class="d">${esc(r.date.slice(0, 6))}</span>
         <span class="bar-wrap">${divergingBar(r.totalM, max, 'etf')}</span>
-        <span class="v" style="color:${r.totalM > 0 ? 'var(--bull)' : r.totalM < 0 ? 'var(--bear)' : 'var(--muted)'}">${r.totalM >= 0 ? '+' : '−'}$${fmt(Math.abs(r.totalM))}M</span>
+        <span class="v" style="color:${r.totalM > 0 ? 'var(--bull)' : r.totalM < 0 ? 'var(--bear)' : 'var(--muted)'}">${r.totalM >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(r.totalM)))}M</span>
       </div>`).join('');
   }
 

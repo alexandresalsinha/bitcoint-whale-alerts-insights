@@ -44,6 +44,7 @@ Copy `.env.example` to `.env` and adjust. Everything has sane defaults; the app 
 | `DORMANT_YEARS` | 2 | coin age that counts as "dormant coins waking up" |
 | `LARGE_TRADE_USD` | 250000 | market trade size counted as institutional |
 | `WALL_RANGE_PCT` | 5 | distance from mid-price scanned for limit walls |
+| `CURRENCY` | EUR | display currency — all USD source values are converted at the live USD→EUR rate (mempool.space, Binance fallback); set `USD` for raw values |
 | `FALLBACK_BLOCKS` | 6 | blocks scanned when Blockchair is rate-limited (~10 min each) |
 | `WATCH_INTERVAL_SEC` | 180 | refresh interval for `--watch` |
 | `PORT` | 3000 | dashboard port |

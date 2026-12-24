@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { makeMoney } from './money.js';
 
 // Each signal scores -2 (strongly bearish) .. +2 (strongly bullish).
 // Weights reflect how much the field manual leans on each indicator.
@@ -13,6 +14,7 @@ function signal(id, name, category, weight, score, detail, available = true) {
 export function analyze(s) {
   const signals = [];
   const priceChange = s.price?.change24hPct ?? null;
+  const { sym, conv } = makeMoney(s.fx);
 
   // ── 1. Exchange netflow from classified on-chain whale txs ──────────────
   if (s.whales) {
@@ -116,7 +118,7 @@ export function analyze(s) {
       read = 'Falling OI — deleveraging, previous move losing fuel.';
     }
     signals.push(
-      signal('oi', 'Open interest trend (24h)', 'derivatives', 2, score, `OI ${oi >= 0 ? '+' : ''}${oi.toFixed(1)}% to ${fmt(d.oiBtc)} BTC (~$${fmtB(d.oiUsd)}), price ${priceChange >= 0 ? '+' : ''}${priceChange.toFixed(1)}%. ${read}`)
+      signal('oi', 'Open interest trend (24h)', 'derivatives', 2, score, `OI ${oi >= 0 ? '+' : ''}${oi.toFixed(1)}% to ${fmt(d.oiBtc)} BTC (~${sym}${fmtB(conv(d.oiUsd))}), price ${priceChange >= 0 ? '+' : ''}${priceChange.toFixed(1)}%. ${read}`)
     );
   } else {
     signals.push(signal('oi', 'Open interest trend (24h)', 'derivatives', 2, 0, 'source unavailable', false));
@@ -188,11 +190,11 @@ export function analyze(s) {
     signals.push(
       signal(
         'large-trades',
-        `Large market trades (>$${Math.round(config.largeTradeUsd / 1000)}k)`,
+        `Large market trades (>${sym}${Math.round(conv(config.largeTradeUsd) / 1000)}k)`,
         'order-book',
         1,
         score,
-        `${lt.count} large trades in ~${lt.windowMinutes.toFixed(0)}min: $${fmtB(lt.buyUsd)} bought vs $${fmtB(lt.sellUsd)} sold ` +
+        `${lt.count} large trades in ~${lt.windowMinutes.toFixed(0)}min: ${sym}${fmtB(conv(lt.buyUsd))} bought vs ${sym}${fmtB(conv(lt.sellUsd))} sold ` +
           `(${(share * 100).toFixed(0)}% buy-side). Consecutive same-side blocks suggest institutional TWAP execution.`
       )
     );
@@ -224,8 +226,8 @@ export function analyze(s) {
         'institutional',
         3,
         score,
-        `Latest day (${s.etf.latest.date}): ${m < 0 ? '-' : '+'}$${Math.abs(m).toFixed(1)}M. ` +
-          `Trailing 7 sessions: ${w < 0 ? '-' : '+'}$${Math.abs(w).toFixed(0)}M ${weekScore < 0 ? '(sustained outflows)' : weekScore > 0 ? '(sustained inflows)' : ''}.`
+        `Latest day (${s.etf.latest.date}): ${m < 0 ? '-' : '+'}${sym}${Math.abs(conv(m)).toFixed(1)}M. ` +
+          `Trailing 7 sessions: ${w < 0 ? '-' : '+'}${sym}${Math.abs(conv(w)).toFixed(0)}M ${weekScore < 0 ? '(sustained outflows)' : weekScore > 0 ? '(sustained inflows)' : ''}.`
       )
     );
   } else {
