@@ -98,6 +98,7 @@
   <div class="card"><h3>BTC price</h3><div class="hero" id="price">—</div><div class="sub" id="priceSub"></div></div>
   <div class="card"><h3>Whale netflow (to exchanges)</h3><div class="hero" id="netflow">—</div><div class="sub" id="netflowSub"></div></div>
   <div class="card"><h3>Spot ETF flow (latest day)</h3><div class="hero" id="etfHero">—</div><div class="sub" id="etfSub"></div></div>
+  <div class="card"><h3>Stablecoins minted (7d)</h3><div class="hero" id="scHero">—</div><div class="sub" id="scSub"></div></div>
 </div>
 
 <div class="grid2">
@@ -184,6 +185,15 @@ function render(s) {
     $('etfHero').textContent = `${m >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(m)))}M`;
     $('etfHero').style.color = m > 0 ? 'var(--bull)' : m < 0 ? 'var(--bear)' : 'var(--ink)';
     $('etfSub').textContent = `${s.etf.latest.date} · 7-session total ${s.etf.sum7M >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(s.etf.sum7M)))}M`;
+  }
+
+  if (s.stablecoins) {
+    const t = s.stablecoins.totalMinted7dUsd;
+    $('scHero').textContent = `${t >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(t)) / 1e6)}M`;
+    $('scHero').style.color = t > 0 ? 'var(--bull)' : t < 0 ? 'var(--bear)' : 'var(--ink)';
+    $('scSub').textContent = s.stablecoins.coins
+      .map((c) => `${c.symbol} ${c.minted7dUsd >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(c.minted7dUsd)) / 1e6)}M`)
+      .join(' · ') + ' · dry powder';
   }
 
   // Signals

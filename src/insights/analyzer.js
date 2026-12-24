@@ -79,6 +79,38 @@ export function analyze(s) {
     );
   }
 
+  // ── 3b. Stablecoin supply — minted coins are dry powder (PDF: "Stablecoin Reserves") ──
+  if (s.stablecoins) {
+    const sc = s.stablecoins;
+    const w7 = sc.totalMinted7dUsd;
+    const score =
+      w7 >= 3e9 ? 2 : w7 >= 750e6 ? 1 : w7 <= -3e9 ? -2 : w7 <= -750e6 ? -1 : 0;
+    signals.push(
+      signal(
+        'stablecoins',
+        'Stablecoin supply (dry powder)',
+        'on-chain',
+        2,
+        score,
+        sc.coins
+          .map(
+            (c) =>
+              `${c.symbol}: ${c.minted7dUsd >= 0 ? '+' : '-'}${sym}${fmtB(Math.abs(conv(c.minted7dUsd)))} minted 7d ` +
+              `(${c.minted7dPct >= 0 ? '+' : ''}${c.minted7dPct.toFixed(2)}%, supply ${sym}${fmtB(conv(c.supplyUsd))})`
+          )
+          .join('; ') +
+          `. ` +
+          (score > 0
+            ? 'Fresh supply minted — buying power building on the sidelines.'
+            : score < 0
+              ? 'Net burn — stablecoin capital leaving the market.'
+              : 'Supply roughly flat.')
+      )
+    );
+  } else {
+    signals.push(signal('stablecoins', 'Stablecoin supply (dry powder)', 'on-chain', 2, 0, 'source unavailable', false));
+  }
+
   // ── 4. Funding rate (contrarian read on leveraged crowding) ─────────────
   const d = s.derivatives;
   if (d && d.fundingRatePct !== null) {

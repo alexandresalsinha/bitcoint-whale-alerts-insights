@@ -88,6 +88,22 @@ export function renderReport(s) {
     out.push(line());
   }
 
+  // Stablecoin supply (dry powder)
+  if (s.stablecoins) {
+    out.push(bold('  STABLECOIN SUPPLY (CoinGecko)'));
+    out.push(
+      '   ' +
+        s.stablecoins.coins
+          .map((c) => {
+            const m = conv(c.minted7dUsd) / 1e6;
+            const col = m >= 0 ? green : red;
+            return `${bold(c.symbol)} ${col((m >= 0 ? '+' : '-') + sym + fmt(Math.abs(m)) + 'M 7d')} ${dim(`(supply ${sym}${fmt(conv(c.supplyUsd) / 1e9, 1)}B)`)}`;
+          })
+          .join('   ')
+    );
+    out.push(line());
+  }
+
   // ETF flows
   if (s.etf) {
     out.push(bold(`  SPOT ETF FLOWS (Farside, ${sym}M)`));

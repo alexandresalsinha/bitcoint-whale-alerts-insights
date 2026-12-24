@@ -24,6 +24,7 @@ node src/index.js --serve --port 3210   # dashboard on another port
 | **Step 3 — Verify aggregate trend** | Netflow is aggregated over the window; ETF flows blend the latest day with the 7-session trend | — |
 | **Dormant wallet activation** | Checks the age of the coins being spent in the largest txs; flags anything older than `DORMANT_YEARS` | mempool.space (input prev-tx lookup) |
 | **Exchange inflows/outflows** | The netflow signal (weight 3) | on-chain classification |
+| **Stablecoin reserves** (USDT/USDC dry powder) | Tracks 7-day net minting/burning of USDC and USDT (market cap ≈ supply for a $1-pegged coin); minted supply = buying power on the sidelines | CoinGecko (keyless) |
 | **Spoofing / fake walls** | Detects resting limit walls ±5% of mid-price; explicitly down-weighted and caveated as spoofable | Binance spot depth |
 | **Derivative metrics** (OI, funding, put/call style skew) | Funding rate (contrarian read), 24h OI change vs price, taker buy/sell ratio | Binance futures (public) |
 | **Top Trader Long/Short (positions vs accounts)** | The guide's section 3A divergence read: big positions vs account counts | Binance futures data endpoints |
