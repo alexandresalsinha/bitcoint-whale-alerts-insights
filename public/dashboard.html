@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Whale Insights</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:        #f9f9f7;
+    --surface:     #fcfcfb;
+    --ink:         #0b0b0b;
+    --ink-2:       #52514e;
+    --muted:       #898781;
+    --grid:        #e1e0d9;
+    --border:      rgba(11,11,11,0.10);
+    --bull:        #2a78d6;   /* diverging cool pole = bullish */
+    --bear:        #e34948;   /* diverging warm pole = bearish */
+    --mid:         #f0efec;   /* diverging neutral midpoint */
+    --good-text:   #006300;
+    --bad-text:    #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page:      #0d0d0d;
+      --surface:   #1a1a19;
+      --ink:       #ffffff;
+      --ink-2:     #c3c2b7;
+      --muted:     #898781;
+      --grid:      #2c2c2a;
+      --border:    rgba(255,255,255,0.10);
+      --bull:      #3987e5;
+      --bear:      #e66767;
+      --mid:       #383835;
+      --good-text: #0ca30c;
+      --bad-text:  #d03b3b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--page); color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 20px; max-width: 1180px; margin: 0 auto;
+  }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 18px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .hero { font-size: 26px; font-weight: 650; }
+  .delta { font-size: 12px; margin-left: 6px; }
+  .up   { color: var(--good-text); }
+  .down { color: var(--bad-text); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  section.card h2 { font-size: 13px; font-weight: 650; margin-bottom: 10px; }
+  /* signal rows: diverging bar from center + explicit label (never color alone) */
+  .sig { display: grid; grid-template-columns: 215px 1fr 92px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--grid); }
+  .sig:first-of-type { border-top: 0; }
+  .sig .name { font-size: 12.5px; }
+  .sig .name small { display: block; color: var(--muted); }
+  .track { position: relative; height: 10px; background: var(--mid); border-radius: 5px; overflow: hidden; }
+  .track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .fill { position: absolute; top: 1px; bottom: 1px; border-radius: 4px; }
+  .dir { font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
+  .detail { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-2); margin-top: -3px; padding-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--grid); }
+  td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; vertical-align: top; }
+  td a { color: var(--ink-2); text-decoration: none; border-bottom: 1px dotted var(--muted); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border); }
+  .tag.inflow   { color: var(--bad-text); }
+  .tag.outflow  { color: var(--good-text); }
+  .tag.internal, .tag.unknown { color: var(--muted); }
+  .etf-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .etf-row .d { width: 62px; color: var(--muted); }
+  .etf-row .bar-wrap { flex: 1; position: relative; height: 12px; background: var(--mid); border-radius: 4px; }
+  .etf-row .bar-wrap::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .etf-row .bar { position: absolute; top: 1px; bottom: 1px; border-radius: 3px; }
+  .etf-row .v { width: 72px; text-align: right; }
+  footer { color: var(--muted); font-size: 11.5px; margin-top: 16px; }
+  footer li { margin-left: 16px; }
+  .err { color: var(--bad-text); font-size: 12px; }
+  .kv td:first-child { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐋 Bitcoin Whale Insights</h1>
+  <span class="sub" id="updated">loading…</span>
+  <span class="sub" id="health"></span>
+</header>
+
+<div class="cards">
+  <div class="card"><h3>Overall bias</h3><div class="hero" id="bias">—</div><div class="sub" id="biasSub"></div></div>
+  <div class="card"><h3>BTC price</h3><div class="hero" id="price">—</div><div class="sub" id="priceSub"></div></div>
+  <div class="card"><h3>Whale netflow (to exchanges)</h3><div class="hero" id="netflow">—</div><div class="sub" id="netflowSub"></div></div>
+  <div class="card"><h3>Spot ETF flow (latest day)</h3><div class="hero" id="etfHero">—</div><div class="sub" id="etfSub"></div></div>
+</div>
+
+<div class="grid2">
+  <section class="card" style="grid-column: 1 / -1;">
+    <h2>Signals <span class="sub">(bar left = bearish, right = bullish; weight shown per signal)</span></h2>
+    <div id="signals"></div>
+  </section>
+
+  <section class="card" style="grid-column: 1 / -1;">
+    <h2>Whale transactions <span class="sub" id="whaleMeta"></span></h2>
+    <div style="overflow-x:auto"><table id="whaleTable">
+      <thead><tr><th>Time (UTC)</th><th>BTC</th><th>Classification</th><th>Entity</th><th>Dormant</th><th>Tx</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Order-book walls <span class="sub" id="obMeta"></span></h2>
+    <div style="overflow-x:auto"><table id="wallTable">
+      <thead><tr><th>Side</th><th>Price</th><th>Size (BTC)</th><th>≈ USD</th><th>Dist. from mid</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="sub" style="margin-top:8px">Walls can be spoofed — weakest evidence tier.</p>
+  </section>
+
+  <section class="card">
+    <h2>Derivatives (Binance futures)</h2>
+    <table class="kv" id="derivTable"><tbody></tbody></table>
+  </section>
+
+  <section class="card" style="grid-column: 1 / -1;">
+    <h2>Spot ETF net flows — last 7 sessions <span class="sub">(US$ millions, Farside)</span></h2>
+    <div id="etfRows"></div>
+  </section>
+</div>
+
+<footer>
+  <ul id="caveats"></ul>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => (n == null || Number.isNaN(n)) ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const DIR = { bullish: '▲ bullish', bearish: '▼ bearish', neutral: '• neutral', unavailable: '– n/a' };
+
+function divergingBar(value, max, cls) {
+  // value in [-max, +max]; renders a bar from the center of the track
+  const pct = Math.min(Math.abs(value) / max, 1) * 50;
+  const color = value > 0 ? 'var(--bull)' : 'var(--bear)';
+  const pos = value >= 0 ? `left:50%; width:${pct}%` : `right:50%; width:${pct}%`;
+  return `<div class="${cls === 'etf' ? 'bar' : 'fill'}" style="${pos}; background:${color}"></div>`;
+}
+
+function render(s) {
+  const o = s.insights.overall;
+  $('updated').textContent = 'updated ' + new Date(s.generatedAt).toLocaleString();
+  $('bias').textContent = `${o.label} (${o.score >= 0 ? '+' : ''}${o.score})`;
+  $('bias').style.color = o.score >= 15 ? 'var(--bull)' : o.score <= -15 ? 'var(--bear)' : 'var(--ink)';
+  $('biasSub').textContent = `${o.availableSignals}/${o.totalSignals} signals live · ${o.confidencePct}% data coverage`;
+
+  if (s.price) {
+    $('price').textContent = '$' + fmt(s.price.price);
+    const ch = s.price.change24hPct;
+    $('priceSub').innerHTML = `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${fmt(ch, 2)}% 24h</span> · vol ${fmt(s.price.volume24hBtc)} BTC`;
+  }
+
+  const nf = s.whales && s.whales.netflow;
+  if (nf) {
+    const net = nf.netBtc;
+    $('netflow').textContent = `${net >= 0 ? '+' : ''}${fmt(net)} BTC`;
+    $('netflow').style.color = net > 0 ? 'var(--bear)' : net < 0 ? 'var(--bull)' : 'var(--ink)';
+    $('netflowSub').textContent = `in ${fmt(nf.inflowBtc)} / out ${fmt(nf.outflowBtc)} / unlabeled ${fmt(nf.unknownBtc)} · ${nf.windowHours}h`;
+  }
+
+  if (s.etf) {
+    const m = s.etf.latest.totalM;
+    $('etfHero').textContent = `${m >= 0 ? '+' : '−'}$${fmt(Math.abs(m))}M`;
+    $('etfHero').style.color = m > 0 ? 'var(--bull)' : m < 0 ? 'var(--bear)' : 'var(--ink)';
+    $('etfSub').textContent = `${s.etf.latest.date} · 7-session total ${s.etf.sum7M >= 0 ? '+' : '−'}$${fmt(Math.abs(s.etf.sum7M))}M`;
+  }
+
+  // Signals
+  $('signals').innerHTML = s.insights.signals.map((sg) => `
+    <div class="sig" title="${esc(sg.detail)}">
+      <div class="name">${esc(sg.name)}<small>${esc(sg.category)} · weight ${sg.weight}</small></div>
+      <div class="track">${sg.available ? divergingBar(sg.score, 2) : ''}</div>
+      <div class="dir" style="color:${sg.direction === 'bullish' ? 'var(--bull)' : sg.direction === 'bearish' ? 'var(--bear)' : 'var(--muted)'}">${DIR[sg.direction]}</div>
+      <div class="detail">${esc(sg.detail)}</div>
+    </div>`).join('');
+
+  // Whale table
+  if (s.whales) {
+    $('whaleMeta').textContent = `≥${s.config.whaleMinBtc} BTC, last ${nf.windowHours}h — ${nf.discoveredCount} found, top ${nf.analyzedCount} analyzed`;
+    const label = { inflow: '→ to exchange', outflow: '← withdrawn', internal: '↔ internal', unknown: '? unlabeled' };
+    $('whaleTable').querySelector('tbody').innerHTML = s.whales.txs.map((t) => `
+      <tr>
+        <td>${t.time ? new Date(t.time).toISOString().slice(5, 16).replace('T', ' ') : '—'}</td>
+        <td><b>${fmt(t.btc)}</b></td>
+        <td><span class="tag ${t.classification}">${label[t.classification]}</span></td>
+        <td>${esc(t.exchange) || '—'}</td>
+        <td>${t.dormantYears != null && t.dormantYears >= s.config.dormantYears ? '⏰ ' + t.dormantYears.toFixed(1) + 'y' : '—'}</td>
+        <td><a href="https://mempool.space/tx/${t.txid}" target="_blank" rel="noopener">${t.txid.slice(0, 10)}…</a></td>
+      </tr>`).join('');
+  }
+
+  // Walls
+  if (s.orderBook) {
+    const ob = s.orderBook;
+    $('obMeta').textContent = `mid $${fmt(ob.midPrice)} · ±2% depth ${fmt(ob.bidDepth2PctBtc)} / ${fmt(ob.askDepth2PctBtc)} BTC`;
+    const row = (w, side) => `
+      <tr>
+        <td style="color:${side === 'Buy' ? 'var(--good-text)' : 'var(--bad-text)'}">${side}</td>
+        <td>$${fmt(w.price)}</td><td>${fmt(w.btc, 1)}</td><td>$${fmt(w.usd / 1e6, 1)}M</td>
+        <td>${w.distPct >= 0 ? '+' : ''}${fmt(w.distPct, 2)}%</td>
+      </tr>`;
+    const rows = [...ob.buyWalls.map((w) => row(w, 'Buy')), ...ob.sellWalls.map((w) => row(w, 'Sell'))];
+    $('wallTable').querySelector('tbody').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="5" style="color:var(--muted)">No walls above threshold detected</td></tr>';
+  }
+
+  // Derivatives
+  if (s.derivatives) {
+    const d = s.derivatives;
+    $('derivTable').querySelector('tbody').innerHTML = [
+      ['Funding rate (8h)', d.fundingRatePct != null ? fmt(d.fundingRatePct, 4) + '%' : '—'],
+      ['Funding 7d avg', d.fundingAvg7dPct != null ? fmt(d.fundingAvg7dPct, 4) + '%' : '—'],
+      ['Open interest', d.oiBtc != null ? `${fmt(d.oiBtc)} BTC (${d.oiChange24hPct >= 0 ? '+' : ''}${fmt(d.oiChange24hPct, 1)}% 24h)` : '—'],
+      ['Top-trader ratio (positions)', fmt(d.topPositionRatio, 2)],
+      ['Top-trader ratio (accounts)', fmt(d.topAccountRatio, 2)],
+      ['Global account ratio', fmt(d.globalAccountRatio, 2)],
+      ['Taker buy/sell (12h avg)', fmt(d.takerBuySellRatio12h, 3)],
+    ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  }
+
+  // ETF rows
+  if (s.etf) {
+    const max = Math.max(...s.etf.last7.map((r) => Math.abs(r.totalM)), 1);
+    $('etfRows').innerHTML = s.etf.last7.map((r) => `
+      <div class="etf-row">
+        <span class="d">${esc(r.date.slice(0, 6))}</span>
+        <span class="bar-wrap">${divergingBar(r.totalM, max, 'etf')}</span>
+        <span class="v" style="color:${r.totalM > 0 ? 'var(--bull)' : r.totalM < 0 ? 'var(--bear)' : 'var(--muted)'}">${r.totalM >= 0 ? '+' : '−'}$${fmt(Math.abs(r.totalM))}M</span>
+      </div>`).join('');
+  }
+
+  const bad = Object.entries(s.sources).filter(([, v]) => v !== 'ok' && !v.startsWith('skipped'));
+  $('health').innerHTML = bad.length ? `<span class="err">⚠ degraded: ${esc(bad.map(([k]) => k).join(', '))}</span>` : '';
+  $('caveats').innerHTML = s.insights.caveats.map((t) => `<li>${esc(t)}</li>`).join('');
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/snapshot');
+    render(await res.json());
+  } catch (err) {
+    $('updated').innerHTML = `<span class="err">failed to load: ${esc(err.message)}</span>`;
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "btc-whale-insights",
+  "version": "1.0.0",
+  "description": "Bitcoin whale detection & market insights engine, based on the On-Chain & Market Intelligence Field Manual",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "watch": "node src/index.js --watch",
+    "json": "node src/index.js --json",
+    "dashboard": "node src/index.js --serve"
+  },
+  "license": "MIT"
+}
