@@ -50,6 +50,10 @@ export const config = {
   telegramChannel: process.env.TELEGRAM_CHANNEL || 'whale_alert_io',
   telegramPollSec: num('TELEGRAM_POLL_SEC', 30),
 
+  // AI insights via Google Gemini (skipped when no key)
+  geminiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+
   // Optional keyed sources (left empty = source skipped)
   whaleAlertKey: process.env.WHALE_ALERT_API_KEY || '',
 };

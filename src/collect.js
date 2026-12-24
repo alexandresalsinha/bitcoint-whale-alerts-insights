@@ -8,6 +8,7 @@ import { getUsdToEur } from './sources/fx.js';
 import { getStablecoinSupply } from './sources/stablecoins.js';
 import { getTelegramFeed } from './sources/telegram.js';
 import { analyze } from './insights/analyzer.js';
+import { getAiInsights } from './insights/ai.js';
 
 // Pull every source in parallel; a failing source degrades the report, never kills it.
 export async function collectSnapshot() {
@@ -59,5 +60,20 @@ export async function collectSnapshot() {
     sources,
   };
   snapshot.insights = analyze(snapshot);
+
+  // Second opinion from Gemini (non-fatal; skipped without a key)
+  if (config.geminiKey) {
+    try {
+      snapshot.ai = await getAiInsights(snapshot);
+      sources.gemini = 'ok';
+    } catch (err) {
+      snapshot.ai = null;
+      sources.gemini = `error: ${err.message}`;
+    }
+  } else {
+    snapshot.ai = null;
+    sources.gemini = 'skipped (no API key)';
+  }
+
   return snapshot;
 }

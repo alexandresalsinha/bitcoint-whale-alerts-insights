@@ -46,6 +46,23 @@ export function renderReport(s) {
   }
   out.push(line());
 
+  // AI second opinion
+  if (s.ai) {
+    const ai = s.ai;
+    const biasCol = (b) => (b === 'bullish' ? green : b === 'bearish' ? red : yellow);
+    out.push(bold(cyan('  AI INSIGHTS')) + dim(`  ${ai.model} · confidence ${ai.confidence_pct}%`));
+    out.push(`  ${bold(ai.headline)}`);
+    out.push(`  ${dim(wrap(ai.summary, 74).join('\n  '))}`);
+    out.push(
+      `  Outlook: short-term ${biasCol(ai.outlook.short_term.bias)(ai.outlook.short_term.bias)} · medium-term ${biasCol(ai.outlook.medium_term.bias)(ai.outlook.medium_term.bias)}`
+    );
+    for (const o of ai.key_observations ?? []) out.push(`   ${green('›')} ${wrap(o, 72).join('\n     ')}`);
+    for (const r of ai.risks ?? []) out.push(`   ${red('!')} ${wrap(r, 72).join('\n     ')}`);
+    for (const w of ai.watch_items ?? []) out.push(`   ${yellow('👁')} ${wrap(w, 72).join('\n     ')}`);
+    if (ai.contrarian_view) out.push(dim(`   Contrarian: ${wrap(ai.contrarian_view, 68).join('\n   ')}`));
+    out.push(line());
+  }
+
   // On-chain whale transactions
   if (s.whales) {
     const nf = s.whales.netflow;
