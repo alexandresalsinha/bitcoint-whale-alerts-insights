@@ -298,6 +298,31 @@ export function analyze(s) {
     signals.push(signal('etf', 'Spot ETF net flows', 'institutional', 3, 0, 'source unavailable', false));
   }
 
+  // ── 11. Fear & Greed Index — contrarian sentiment read ──────────────────
+  if (s.fearGreed) {
+    const v = s.fearGreed.value;
+    const score = v <= 10 ? 2 : v <= 20 ? 1 : v >= 90 ? -2 : v >= 80 ? -1 : 0;
+    const trend =
+      s.fearGreed.weekAgo !== null ? ` (yesterday ${s.fearGreed.yesterday}, week ago ${s.fearGreed.weekAgo})` : '';
+    signals.push(
+      signal(
+        'fear-greed',
+        'Fear & Greed Index',
+        'sentiment',
+        1,
+        score,
+        `${v}/100 — ${s.fearGreed.classification}${trend}. ` +
+          (score > 0
+            ? 'Extreme fear — contrarian buy zone historically.'
+            : score < 0
+              ? 'Extreme greed — contrarian distribution zone.'
+              : 'No extreme — sentiment not actionable on its own.')
+      )
+    );
+  } else {
+    signals.push(signal('fear-greed', 'Fear & Greed Index', 'sentiment', 1, 0, 'source unavailable', false));
+  }
+
   // ── Overall bias ─────────────────────────────────────────────────────────
   const avail = signals.filter((x) => x.available);
   const weighted = avail.reduce((x, sg) => x + sg.score * sg.weight, 0);

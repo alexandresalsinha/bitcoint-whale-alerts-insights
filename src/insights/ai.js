@@ -27,6 +27,7 @@ function digest(s) {
       ? { netflow: s.telegram.netflow, recent_messages: s.telegram.messages.slice(-12).map((m) => m.text) }
       : null,
     stablecoin_supply: s.stablecoins ?? null,
+    fear_greed_index: s.fearGreed ?? null,
     etf_flows_last7_usd_millions: s.etf?.last7 ?? null,
     derivatives: s.derivatives ?? null,
     order_book: s.orderBook

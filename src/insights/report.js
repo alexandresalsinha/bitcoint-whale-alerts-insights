@@ -130,6 +130,19 @@ export function renderReport(s) {
     out.push(line());
   }
 
+  // Fear & Greed meter
+  if (s.fearGreed) {
+    const fg = s.fearGreed;
+    const filled = Math.round(fg.value / 5);
+    const col = fg.value <= 25 ? red : fg.value >= 75 ? green : yellow;
+    out.push(bold('  FEAR & GREED INDEX (alternative.me)'));
+    out.push(
+      `   ${col('█'.repeat(filled) + dim('░'.repeat(20 - filled)))}  ${bold(`${fg.value}/100`)} ${col(fg.classification)}` +
+        dim(`   yesterday ${fg.yesterday ?? '?'} · week ago ${fg.weekAgo ?? '?'}`)
+    );
+    out.push(line());
+  }
+
   // Stablecoin supply (dry powder)
   if (s.stablecoins) {
     out.push(bold('  STABLECOIN SUPPLY (CoinGecko)'));

@@ -7,6 +7,7 @@ import { getWhaleAlertFeed } from './sources/whaleAlert.js';
 import { getUsdToEur } from './sources/fx.js';
 import { getStablecoinSupply } from './sources/stablecoins.js';
 import { getTelegramFeed } from './sources/telegram.js';
+import { getFearGreed } from './sources/fearGreed.js';
 import { analyze } from './insights/analyzer.js';
 import { getAiInsights } from './insights/ai.js';
 
@@ -23,6 +24,7 @@ export async function collectSnapshot() {
     fx: getUsdToEur(),
     stablecoins: getStablecoinSupply(),
     telegram: getTelegramFeed(),
+    fearGreed: getFearGreed(),
   };
   const keys = Object.keys(tasks);
   const settled = await Promise.allSettled(Object.values(tasks));
@@ -57,6 +59,7 @@ export async function collectSnapshot() {
     whaleAlert: data.whaleAlert,
     stablecoins: data.stablecoins,
     telegram: data.telegram,
+    fearGreed: data.fearGreed,
     sources,
   };
   snapshot.insights = analyze(snapshot);

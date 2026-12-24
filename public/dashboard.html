@@ -80,6 +80,21 @@
   .etf-row .bar-wrap::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--grid); }
   .etf-row .bar { position: absolute; top: 1px; bottom: 1px; border-radius: 3px; }
   .etf-row .v { width: 72px; text-align: right; }
+  /* fear & greed gauge */
+  .gauge { position: relative; width: 150px; height: 78px; margin: 4px auto 2px; }
+  .gauge-arc {
+    position: absolute; top: 0; left: 0; width: 150px; height: 150px; border-radius: 50%;
+    background: conic-gradient(from 270deg, #d03b3b 0deg, #fab219 90deg, #0ca30c 180deg, transparent 180deg 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 50px, #000 51px);
+    mask: radial-gradient(circle, transparent 50px, #000 51px);
+  }
+  .gauge-needle {
+    position: absolute; left: calc(50% - 1px); bottom: 0; width: 2px; height: 62px;
+    background: var(--ink); border-radius: 1px; transform-origin: bottom center;
+    transition: transform .8s ease;
+  }
+  .gauge-needle::after { content: ""; position: absolute; bottom: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .gauge-label { text-align: center; font-size: 19px; font-weight: 650; margin-top: 2px; }
   /* AI insights panel */
   .ai-card { position: relative; overflow: hidden; }
   .ai-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--bull), var(--bear)); }
@@ -122,6 +137,12 @@
   <div class="card"><h3>Whale netflow (to exchanges)</h3><div class="hero" id="netflow">—</div><div class="sub" id="netflowSub"></div></div>
   <div class="card"><h3>Spot ETF flow (latest day)</h3><div class="hero" id="etfHero">—</div><div class="sub" id="etfSub"></div></div>
   <div class="card"><h3>Stablecoins minted (7d)</h3><div class="hero" id="scHero">—</div><div class="sub" id="scSub"></div></div>
+  <div class="card" id="fgCard" style="display:none">
+    <h3>Fear &amp; Greed Index</h3>
+    <div class="gauge"><div class="gauge-arc"></div><div class="gauge-needle" id="fgNeedle"></div></div>
+    <div class="gauge-label" id="fgVal">—</div>
+    <div class="sub" id="fgSub" style="text-align:center"></div>
+  </div>
 </div>
 
 <div class="grid2">
@@ -240,6 +261,16 @@ function render(s) {
     $('scSub').textContent = s.stablecoins.coins
       .map((c) => `${c.symbol} ${c.minted7dUsd >= 0 ? '+' : '−'}${SYM}${fmt(Math.abs(cv(c.minted7dUsd)) / 1e6)}M`)
       .join(' · ') + ' · dry powder';
+  }
+
+  // Fear & Greed gauge
+  if (s.fearGreed) {
+    const fg = s.fearGreed;
+    $('fgCard').style.display = '';
+    $('fgNeedle').style.transform = `rotate(${(fg.value / 100) * 180 - 90}deg)`;
+    $('fgVal').textContent = `${fg.value} · ${fg.classification}`;
+    $('fgVal').style.color = fg.value <= 25 ? 'var(--bad-text)' : fg.value >= 75 ? 'var(--good-text)' : 'var(--ink)';
+    $('fgSub').textContent = `yesterday ${fg.yesterday ?? '—'} · week ago ${fg.weekAgo ?? '—'}`;
   }
 
   // AI analysis panel
