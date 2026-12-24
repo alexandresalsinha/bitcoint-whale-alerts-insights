@@ -88,6 +88,31 @@ export function renderReport(s) {
     out.push(line());
   }
 
+  // Telegram Whale Alert feed
+  if (s.telegram) {
+    const tnf = s.telegram.netflow;
+    out.push(
+      bold(`  WHALE ALERT FEED  `) +
+        dim(`@${s.telegram.channel} · ${s.telegram.messages.length} msgs · net ${fmt(tnf.netBtc)} BTC to exchanges`)
+    );
+    const badge = {
+      'btc-inflow': red('→ EXCH'),
+      'btc-outflow': green('← OUT '),
+      'btc-internal': dim('↔ int '),
+      'btc-unknown': yellow('? p2p '),
+      'stable-mint': green('MINT  '),
+      'stable-burn': red('BURN  '),
+      'stable-inflow': green('DRYPWD'),
+      other: dim('      '),
+    };
+    for (const m of s.telegram.messages.slice(-8).reverse()) {
+      const when = m.time ? new Date(m.time).toISOString().slice(5, 16).replace('T', ' ') : '?';
+      const kind = m.event ? badge[m.event.kind] || badge.other : badge.other;
+      out.push(`   ${dim(when)}  ${kind}  ${m.text.replace(/^[^\d]*/, '').slice(0, 95)}`);
+    }
+    out.push(line());
+  }
+
   // Stablecoin supply (dry powder)
   if (s.stablecoins) {
     out.push(bold('  STABLECOIN SUPPLY (CoinGecko)'));

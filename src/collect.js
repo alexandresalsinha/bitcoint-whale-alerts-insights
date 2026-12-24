@@ -6,6 +6,7 @@ import { getEtfFlows } from './sources/farside.js';
 import { getWhaleAlertFeed } from './sources/whaleAlert.js';
 import { getUsdToEur } from './sources/fx.js';
 import { getStablecoinSupply } from './sources/stablecoins.js';
+import { getTelegramFeed } from './sources/telegram.js';
 import { analyze } from './insights/analyzer.js';
 
 // Pull every source in parallel; a failing source degrades the report, never kills it.
@@ -20,6 +21,7 @@ export async function collectSnapshot() {
     whaleAlert: getWhaleAlertFeed(),
     fx: getUsdToEur(),
     stablecoins: getStablecoinSupply(),
+    telegram: getTelegramFeed(),
   };
   const keys = Object.keys(tasks);
   const settled = await Promise.allSettled(Object.values(tasks));
@@ -53,6 +55,7 @@ export async function collectSnapshot() {
     etf: data.etf,
     whaleAlert: data.whaleAlert,
     stablecoins: data.stablecoins,
+    telegram: data.telegram,
     sources,
   };
   snapshot.insights = analyze(snapshot);

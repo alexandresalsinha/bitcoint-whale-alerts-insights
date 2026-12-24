@@ -80,6 +80,16 @@
   .etf-row .bar-wrap::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--grid); }
   .etf-row .bar { position: absolute; top: 1px; bottom: 1px; border-radius: 3px; }
   .etf-row .v { width: 72px; text-align: right; }
+  /* live telegram feed */
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 5px; vertical-align: 1px; }
+  .live-dot.on { background: var(--good-text); }
+  .feed { max-height: 360px; overflow-y: auto; }
+  .feed-item { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--grid); font-size: 12.5px; }
+  .feed-item:first-child { border-top: 0; }
+  .feed-item .t { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .feed-item .txt { color: var(--ink-2); }
+  .feed-item.fresh { animation: flash 2.5s ease-out; }
+  @keyframes flash { from { background: var(--mid); } to { background: transparent; } }
   footer { color: var(--muted); font-size: 11.5px; margin-top: 16px; }
   footer li { margin-left: 16px; }
   .err { color: var(--bad-text); font-size: 12px; }
@@ -105,6 +115,11 @@
   <section class="card" style="grid-column: 1 / -1;">
     <h2>Signals <span class="sub">(bar left = bearish, right = bullish; weight shown per signal)</span></h2>
     <div id="signals"></div>
+  </section>
+
+  <section class="card" style="grid-column: 1 / -1;">
+    <h2><span class="live-dot" id="liveDot"></span>Live Whale Alert feed <span class="sub" id="feedMeta">(Telegram)</span></h2>
+    <div class="feed" id="feed"><span class="sub">waiting for data…</span></div>
   </section>
 
   <section class="card" style="grid-column: 1 / -1;">
@@ -264,15 +279,70 @@ function render(s) {
   $('caveats').innerHTML = s.insights.caveats.map((t) => `<li>${esc(t)}</li>`).join('');
 }
 
+// ── Live Whale Alert feed (Telegram via SSE) ─────────────────────────────
+const KIND_BADGE = {
+  'btc-inflow':   ['→ to exchange', 'var(--bad-text)'],
+  'btc-outflow':  ['← withdrawn', 'var(--good-text)'],
+  'btc-internal': ['↔ internal', 'var(--muted)'],
+  'btc-unknown':  ['? wallet→wallet', 'var(--muted)'],
+  'stable-mint':  ['mint · dry powder', 'var(--bull)'],
+  'stable-burn':  ['burn', 'var(--bear)'],
+  'stable-inflow':['dry powder → exchange', 'var(--bull)'],
+};
+const feedSeen = new Set();
+
+function feedItem(m, fresh) {
+  const badge = m.event && KIND_BADGE[m.event.kind];
+  const el = document.createElement('div');
+  el.className = 'feed-item' + (fresh ? ' fresh' : '');
+  el.innerHTML =
+    `<span class="t">${m.time ? new Date(m.time).toLocaleTimeString() : '—'}</span>` +
+    (badge ? `<span class="tag" style="color:${badge[1]}">${badge[0]}</span>` : '') +
+    `<span class="txt">${esc(m.text)}</span>`;
+  return el;
+}
+
+function addFeedMessages(messages, fresh) {
+  const feed = $('feed');
+  if (feed.querySelector('.sub')) feed.innerHTML = '';
+  for (const m of [...messages].sort((a, b) => b.id - a.id)) {
+    if (feedSeen.has(m.id)) continue;
+    feedSeen.add(m.id);
+    feed.prepend(feedItem(m, fresh));
+  }
+  while (feed.children.length > 60) feed.lastChild.remove();
+}
+
+function connectLive() {
+  const es = new EventSource('/api/events');
+  es.onopen = () => { $('liveDot').classList.add('on'); };
+  es.onerror = () => { $('liveDot').classList.remove('on'); };
+  es.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'whale-alert' && msg.messages) {
+        addFeedMessages(msg.messages, true);
+        load(); // labeled flows changed — refresh signals/bias right away
+      }
+    } catch {}
+  };
+}
+
 async function load() {
   try {
     const res = await fetch('/api/snapshot');
-    render(await res.json());
+    const s = await res.json();
+    render(s);
+    if (s.telegram) {
+      $('feedMeta').textContent = `(@${s.telegram.channel} · net ${fmt(s.telegram.netflow.netBtc)} BTC to exchanges in view)`;
+      addFeedMessages(s.telegram.messages, false);
+    }
   } catch (err) {
     $('updated').innerHTML = `<span class="err">failed to load: ${esc(err.message)}</span>`;
   }
 }
 load();
+connectLive();
 setInterval(load, 60000);
 </script>
 </body>

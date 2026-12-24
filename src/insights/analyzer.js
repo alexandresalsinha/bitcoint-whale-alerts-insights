@@ -79,6 +79,38 @@ export function analyze(s) {
     );
   }
 
+  // ── 3a. Whale Alert Telegram feed — entity-labeled flows, polled in realtime ──
+  if (s.telegram) {
+    const tnf = s.telegram.netflow;
+    let score = 0;
+    if (tnf.btcEventCount > 0) {
+      const net = tnf.netBtc; // positive = BTC arriving at exchanges = selling pressure
+      score = net >= 1000 ? -2 : net >= 250 ? -1 : net <= -1000 ? 2 : net <= -250 ? 1 : 0;
+    }
+    const windowTxt = tnf.windowHours ? `~${tnf.windowHours}h` : 'recent feed';
+    signals.push(
+      signal(
+        'telegram-feed',
+        'Whale Alert feed (Telegram)',
+        'on-chain',
+        2,
+        score,
+        tnf.btcEventCount > 0
+          ? `${tnf.btcEventCount} labeled BTC transfers over ${windowTxt}: ${fmt(tnf.inflowBtc)} BTC → exchanges, ` +
+            `${fmt(tnf.outflowBtc)} BTC withdrawn (net ${fmt(tnf.netBtc)}), ${fmt(tnf.internalBtc)} internal.` +
+            (tnf.stableToExchangeUsd > 0
+              ? ` Plus ${sym}${fmtB(conv(tnf.stableToExchangeUsd))} stablecoins moved to exchanges (dry powder).`
+              : '')
+          : `No BTC transfers in the latest @${s.telegram.channel} messages.` +
+            (tnf.stableToExchangeUsd > 0
+              ? ` ${sym}${fmtB(conv(tnf.stableToExchangeUsd))} stablecoins moved to exchanges (dry powder).`
+              : '')
+      )
+    );
+  } else {
+    signals.push(signal('telegram-feed', 'Whale Alert feed (Telegram)', 'on-chain', 2, 0, 'source unavailable', false));
+  }
+
   // ── 3b. Stablecoin supply — minted coins are dry powder (PDF: "Stablecoin Reserves") ──
   if (s.stablecoins) {
     const sc = s.stablecoins;

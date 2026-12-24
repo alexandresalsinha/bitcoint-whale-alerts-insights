@@ -45,6 +45,11 @@ export const config = {
   // Display currency: EUR (converted from USD sources at the live rate) or USD
   currency: (process.env.CURRENCY || 'EUR').toUpperCase(),
 
+  // Telegram Whale Alert channel (public web preview, no credentials needed).
+  // Note: @whale_alert is dead since 2020 — @whale_alert_io is the live one.
+  telegramChannel: process.env.TELEGRAM_CHANNEL || 'whale_alert_io',
+  telegramPollSec: num('TELEGRAM_POLL_SEC', 30),
+
   // Optional keyed sources (left empty = source skipped)
   whaleAlertKey: process.env.WHALE_ALERT_API_KEY || '',
 };
